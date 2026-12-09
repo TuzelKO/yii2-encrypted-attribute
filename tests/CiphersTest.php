@@ -83,6 +83,24 @@ class CiphersTest extends TestCase
         $cipher->decrypt(base64_encode('tiny'), self::KEY);
     }
 
+    public function sodiumCipherProvider(): array
+    {
+        return [
+            'sodium secretbox'   => [new SodiumSecretboxCipher()],
+            'xchacha20-poly1305' => [new XChaCha20Poly1305Cipher()],
+        ];
+    }
+
+    /**
+     * @dataProvider sodiumCipherProvider
+     */
+    public function testInvalidBase64IsRejectedAsRuntimeException(CipherInterface $cipher): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('malformed');
+        $cipher->decrypt('not base64!', self::KEY);
+    }
+
     /**
      * @dataProvider cipherProvider
      */

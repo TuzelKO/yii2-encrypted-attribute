@@ -13,7 +13,7 @@ use RuntimeException;
  *   context the ciphertext is bound to; decryption must supply the same value.
  *
  * Stored format: base64(nonce || tag || ciphertext), standard base64.
- * Key: 32 raw bytes (use CustomLengthKey(32) or SodiumSecretboxKey in
+ * Key: 32 raw bytes (use CustomLengthKey(32) or SymmetricKey256 in
  * tuzelko/yii2-key-storage — both validate 32 bytes).
  *
  * Requires ext-openssl.

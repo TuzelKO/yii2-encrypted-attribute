@@ -9,7 +9,10 @@ use RuntimeException;
  * Contract for attribute encryption algorithms.
  *
  * Implementations must use authenticated encryption and a fresh random nonce
- * per encrypt() call, and must return a storable text value (base64).
+ * per encrypt() call, and must return a storable text value. The envelope
+ * format requires that value to be canonical standard base64 with padding: no
+ * whitespace, no URL-safe alphabet, no missing padding. Envelope validation
+ * rejects anything else instead of normalizing it.
  *
  * Per-call parameters are passed via $options. Each cipher declares the keys
  * it understands as its own OPTION_* class constants — option support is a
@@ -25,6 +28,10 @@ interface CipherInterface
 {
     /**
      * Encrypts plaintext with the given raw key, returns a storable text value.
+     *
+     * The envelope format requires canonical standard base64 with padding (no
+     * whitespace, no URL-safe alphabet); Envelope validation rejects anything
+     * else rather than normalizing it.
      *
      * @param array<string, mixed> $options per-call parameters, keyed by the cipher's OPTION_* constants
      * @throws InvalidArgumentException on unknown option keys or invalid option values.

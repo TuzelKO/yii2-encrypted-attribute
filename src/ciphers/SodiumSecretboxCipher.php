@@ -12,7 +12,7 @@ use RuntimeException;
  * when context binding is needed.
  *
  * Stored format: base64(nonce || ciphertext), SODIUM_BASE64_VARIANT_ORIGINAL.
- * Key: 32 raw bytes (SodiumSecretboxKey in tuzelko/yii2-key-storage).
+ * Key: 32 raw bytes (SymmetricKey256 in tuzelko/yii2-key-storage).
  *
  * Requires ext-sodium.
  */
@@ -26,7 +26,7 @@ class SodiumSecretboxCipher extends AbstractCipher
     }
 
     /**
-     * @throws \SodiumException
+     * @throws \SodiumException when libsodium rejects the key or primitive input.
      */
     public function encrypt(string $plaintext, string $key, array $options = []): string
     {
@@ -39,13 +39,19 @@ class SodiumSecretboxCipher extends AbstractCipher
     }
 
     /**
-     * @throws \SodiumException
+     * @throws \SodiumException when libsodium rejects the key or another primitive operation.
+     * @throws RuntimeException when the value is malformed (including invalid base64),
+     *                          tampered with, or encrypted with a different key.
      */
     public function decrypt(string $encoded, string $key, array $options = []): string
     {
         $this->validateOptions($options);
 
-        $blob = sodium_base642bin($encoded, SODIUM_BASE64_VARIANT_ORIGINAL);
+        try {
+            $blob = sodium_base642bin($encoded, SODIUM_BASE64_VARIANT_ORIGINAL);
+        } catch (\SodiumException $e) {
+            throw new RuntimeException('Failed to decrypt attribute: value is malformed.', 0, $e);
+        }
 
         if (strlen($blob) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) {
             throw new RuntimeException('Failed to decrypt attribute: value is malformed.');

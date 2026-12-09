@@ -14,7 +14,7 @@ use RuntimeException;
  *   context the ciphertext is bound to; decryption must supply the same value.
  *
  * Stored format: base64(nonce || ciphertext), SODIUM_BASE64_VARIANT_ORIGINAL.
- * Key: 32 raw bytes (SodiumSecretboxKey in tuzelko/yii2-key-storage validates 32 bytes).
+ * Key: 32 raw bytes (SymmetricKey256 in tuzelko/yii2-key-storage validates 32 bytes).
  *
  * Requires ext-sodium.
  */
@@ -35,7 +35,7 @@ class XChaCha20Poly1305Cipher extends AbstractCipher
     }
 
     /**
-     * @throws \SodiumException
+     * @throws \SodiumException when libsodium rejects the key or primitive input.
      */
     public function encrypt(string $plaintext, string $key, array $options = []): string
     {
@@ -49,14 +49,20 @@ class XChaCha20Poly1305Cipher extends AbstractCipher
     }
 
     /**
-     * @throws \SodiumException
+     * @throws \SodiumException when libsodium rejects the key or another primitive operation.
+     * @throws RuntimeException when the value is malformed (including invalid base64),
+     *                          tampered with, or encrypted with a different key/options.
      */
     public function decrypt(string $encoded, string $key, array $options = []): string
     {
         $this->validateOptions($options);
         $ad = $this->stringOption($options, self::OPTION_AD);
 
-        $blob = sodium_base642bin($encoded, SODIUM_BASE64_VARIANT_ORIGINAL);
+        try {
+            $blob = sodium_base642bin($encoded, SODIUM_BASE64_VARIANT_ORIGINAL);
+        } catch (\SodiumException $e) {
+            throw new RuntimeException('Failed to decrypt attribute: value is malformed.', 0, $e);
+        }
 
         if (strlen($blob) <= SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES) {
             throw new RuntimeException('Failed to decrypt attribute: value is malformed.');

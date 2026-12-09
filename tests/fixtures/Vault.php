@@ -34,10 +34,15 @@ class Vault extends ActiveRecord
     {
         return [
             'encryption' => [
-                'class'      => EncryptedAttributeBehavior::class,
-                'keyName'    => 'main',
-                'attributes' => ['secret', 'token'],
-                'cipher'     => SodiumSecretboxCipher::class,
+                'class'        => EncryptedAttributeBehavior::class,
+                'attributes'   => ['secret', 'token'],
+                'profiles'     => [
+                    'main' => [
+                        'keyName' => 'main',
+                        'cipher'  => SodiumSecretboxCipher::class,
+                    ],
+                ],
+                'writeProfile' => 'main',
             ],
         ];
     }
